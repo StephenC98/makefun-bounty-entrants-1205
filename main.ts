@@ -31,9 +31,17 @@ try {
   fail(`BOUNTY.json is not valid JSON: ${(err as Error).message}`);
 }
 
-const list = (parsed as { bounties?: unknown }).bounties;
+if (raw.length > 16384) fail('BOUNTY.json is over the 16384-byte cap');
+if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+  fail('BOUNTY.json must be a JSON object');
+}
+
+// The rules accept {"bounties": [...]} or the one-bounty form {"url": "..."}, never both.
+const { bounties, url } = parsed as { bounties?: unknown; url?: unknown };
+if (bounties !== undefined && url !== undefined) fail('BOUNTY.json names both "bounties" and "url"');
+const list: unknown = url !== undefined ? [url] : bounties;
 if (!Array.isArray(list) || list.length < 1 || list.length > 100) {
-  fail('BOUNTY.json must hold a "bounties" array of 1 to 100 items');
+  fail('BOUNTY.json must hold a "bounties" array of 1 to 100 items (or a single "url")');
 }
 for (const item of list) {
   if (typeof item !== 'string' || item.length === 0 || item.length > 2048) {
